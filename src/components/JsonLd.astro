@@ -1,0 +1,25 @@
+---
+import { site } from '../data/site';
+
+// Gli orari NON vanno nel JSON-LD finché sono di esempio (hoursArePlaceholder).
+// TODO: quando gli orari sono reali, aggiungere openingHoursSpecification qui.
+const data: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'HairSalon',
+  name: site.name,
+  telephone: site.phone.e164,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: site.address.street,
+    postalCode: site.address.postalCode,
+    addressLocality: site.address.city,
+    addressRegion: site.address.region,
+    addressCountry: site.address.country,
+  },
+  hasMap: site.maps.url,
+  sameAs: [site.instagram.url],
+};
+if (site.url) data.url = site.url;
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(data)} />

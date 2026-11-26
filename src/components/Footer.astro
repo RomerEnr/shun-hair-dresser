@@ -1,0 +1,42 @@
+---
+import Seal from './Seal.astro';
+import Wordmark from './Wordmark.astro';
+import { site } from '../data/site';
+const year = new Date().getFullYear();
+---
+
+<section class="border-t border-line py-24 text-center md:py-36" aria-labelledby="cta-finale">
+  <div class="shell flex flex-col items-center">
+    <Seal size="3rem" />
+    <h2 id="cta-finale" class="mt-10 font-display text-[clamp(2.75rem,8vw,6.5rem)] leading-[0.98] text-balance">
+      Il tuo posto <em>è pronto.</em>
+    </h2>
+    <p class="mt-6 max-w-md text-ivory-muted md:text-lg">Scrivici su WhatsApp con il giorno che preferisci: ti rispondiamo con l’orario libero.</p>
+    <a
+      href={site.whatsapp.url}
+      target="_blank"
+      rel="noopener"
+      class="mt-12 flex w-full max-w-2xl items-center justify-center gap-4 border border-line-strong px-6 py-6 text-lg transition-colors duration-300 hover:border-lacquer hover:bg-lacquer md:text-xl"
+    >
+      Prenota su WhatsApp <span aria-hidden="true">→</span><span class="sr-only">(si apre in una nuova scheda)</span>
+    </a>
+    <p class="mt-4 text-sm text-ivory-muted">
+      oppure chiama il <a href={site.phone.tel} class="text-ivory underline decoration-line-strong underline-offset-4 hover:decoration-lacquer">{site.phone.display}</a>
+    </p>
+  </div>
+</section>
+
+<footer class="border-t border-line py-12 text-sm">
+  <div class="shell grid items-center gap-6 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
+    <Wordmark sealSize="1.8rem" />
+    <address class="not-italic text-ivory-muted lg:text-center">
+      {site.address.street}, {site.address.postalCode} {site.address.city} · <a href={site.phone.tel} class="whitespace-nowrap hover:text-ivory">{site.phone.display}</a>
+    </address>
+    <a href={site.instagram.url} target="_blank" rel="noopener" class="text-ivory-muted hover:text-ivory">
+      Instagram @{site.instagram.handle}<span class="sr-only"> (nuova scheda)</span>
+    </a>
+  </div>
+  <div class="shell mt-10">
+    <p class="text-xs text-ivory-muted">© {year} {site.name}</p>
+  </div>
+</footer>

@@ -1,0 +1,31 @@
+---
+import SectionHead from './SectionHead.astro';
+import PlaceholderNote from './PlaceholderNote.astro';
+import { services, servicesArePlaceholder } from '../data/site';
+const groups = [services.uomo, services.donna];
+---
+
+<section id="servizi-sezione" class="border-t border-line py-24 md:py-36" aria-labelledby="servizi">
+  <div class="shell">
+    <SectionHead id="servizi" label="Servizi">Per lui, <em>per lei.</em></SectionHead>
+
+    <div class="grid border-t border-line md:grid-cols-2">
+      {groups.map((g, i) => (
+        <article class:list={['pt-10 md:pt-14', i === 0 ? 'md:border-r md:border-line md:pr-12 lg:pr-20' : 'mt-8 md:mt-0 md:pl-12 lg:pl-20']}>
+          <h3 class="font-display text-5xl italic md:text-6xl">{g.title}</h3>
+          <p class="mt-5 max-w-md text-ivory-muted md:text-lg">{g.intro}</p>
+          <ul class="mt-10">
+            {g.items.map((item) => (
+              <li class="flex items-baseline gap-4 border-b border-line py-4 text-lg">
+                <span class="inline-block size-1 translate-y-[-0.2em] bg-lacquer" aria-hidden="true"></span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+
+    {servicesArePlaceholder && <PlaceholderNote class="mt-10" text="Elenco servizi di esempio, da confermare" />}
+  </div>
+</section>

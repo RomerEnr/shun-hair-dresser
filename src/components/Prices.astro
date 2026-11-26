@@ -1,0 +1,31 @@
+---
+import SectionHead from './SectionHead.astro';
+import PlaceholderNote from './PlaceholderNote.astro';
+import { prices, pricesArePlaceholder } from '../data/site';
+---
+
+<section id="prezzi-sezione" class="bg-ink-soft py-24 md:py-36" aria-labelledby="prezzi">
+  <div class="shell">
+    <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
+      <SectionHead id="prezzi" label="Listino">Il listino</SectionHead>
+      {pricesArePlaceholder && <PlaceholderNote class="mb-12 md:mb-16" text="Prezzi di esempio, da confermare" />}
+    </div>
+
+    <div class="grid gap-16 lg:grid-cols-2 lg:gap-24">
+      {prices.map((group) => (
+        <div>
+          <h3 class="label mb-4 border-b border-line-strong pb-4 text-ivory">{group.title}</h3>
+          <ul>
+            {group.items.map((item) => (
+              <li class="grid grid-cols-[1fr_auto] items-baseline gap-x-6 border-b border-line py-5">
+                <span class="font-display text-2xl md:text-[1.7rem]">{item.name}</span>
+                <span class="font-display text-2xl whitespace-nowrap tabular-nums md:text-[1.7rem]">{item.price}</span>
+                {item.note && <span class="col-span-2 mt-1 text-sm text-ivory-muted">{item.note}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

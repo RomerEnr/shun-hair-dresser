@@ -1,0 +1,67 @@
+---
+/**
+ * Sigillo quadrato (timbro rosso a inchiostro). Il carattere arriva da
+ * src/data/site.ts (sealCharacter). Finché è vuoto mostra una "S" serif.
+ */
+import { site } from '../data/site';
+
+interface Props {
+  size?: string;
+  class?: string;
+  /** Se true il sigillo è decorativo e nascosto ai lettori di schermo */
+  decorative?: boolean;
+}
+
+const { size = '2rem', class: className = '', decorative = true } = Astro.props;
+const char = site.sealCharacter.trim();
+const hasChar = char.length > 0;
+---
+
+<span
+  class:list={['seal', className]}
+  style={`--seal-size:${size}`}
+  aria-hidden={decorative ? 'true' : undefined}
+  role={decorative ? undefined : 'img'}
+  aria-label={decorative ? undefined : `Sigillo ${site.shortName}`}
+>
+  <span class:list={['seal-glyph', hasChar ? 'is-han' : 'is-fallback']} lang={hasChar ? 'zh' : undefined}>
+    {hasChar ? char : 'S'}
+  </span>
+</span>
+
+<style>
+  .seal {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--seal-size);
+    height: var(--seal-size);
+    background: var(--color-lacquer);
+    border-radius: 2px;
+    color: var(--color-ivory);
+    line-height: 1;
+  }
+  /* filo interno, come il bordo di un timbro */
+  .seal::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--seal-size) * 0.09);
+    border: max(1px, calc(var(--seal-size) * 0.03)) solid rgb(239 232 220 / 0.85);
+    border-radius: 1px;
+  }
+  .seal-glyph {
+    position: relative;
+    font-size: calc(var(--seal-size) * 0.56);
+  }
+  .is-fallback {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 500;
+    transform: translateY(-0.04em);
+  }
+  .is-han {
+    font-family: 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', serif;
+    font-weight: 700;
+  }
+</style>

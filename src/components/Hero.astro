@@ -1,0 +1,122 @@
+---
+import { getImage } from 'astro:assets';
+import { site } from '../data/site';
+import heroDesktop from '../assets/hero-desktop.jpg';
+import heroMobile from '../assets/hero-mobile.jpg';
+
+/* ==================================================================
+ * FOTO DI SFONDO DELL'HERO
+ * Due ritagli della stessa foto (art direction con <picture>):
+ *   - src/assets/hero-desktop.jpg  16:9, schermi >= 768px
+ *   - src/assets/hero-mobile.jpg   9:16, schermi stretti
+ * Per cambiarla basta sostituire i due file con lo stesso nome.
+ * ================================================================== */
+const desktopWidths = [1280, 1600, 2000];
+const mobileWidths = [640, 960, 1520];
+
+const desktopSet = await Promise.all(
+  desktopWidths.map((width) => getImage({ src: heroDesktop, width, format: 'webp', quality: 80 })),
+);
+const mobileSet = await Promise.all(
+  mobileWidths.map((width) => getImage({ src: heroMobile, width, format: 'webp', quality: 80 })),
+);
+const fallback = await getImage({ src: heroDesktop, width: 1600, format: 'jpg', quality: 80 });
+
+const srcset = (set: typeof desktopSet) => set.map((img) => `${img.src} ${img.attributes.width}w`).join(', ');
+---
+
+<section id="top" class="relative isolate flex min-h-[100svh] flex-col overflow-hidden" aria-labelledby="hero-title">
+  <div class="absolute inset-0 -z-10 bg-ink" aria-hidden="true">
+    <picture class="hero-frame block size-full">
+      <source media="(min-width: 768px)" type="image/webp" srcset={srcset(desktopSet)} sizes="100vw" />
+      <source type="image/webp" srcset={srcset(mobileSet)} sizes="100vw" />
+      <img
+        src={fallback.src}
+        alt=""
+        width={heroDesktop.width}
+        height={heroDesktop.height}
+        class="hero-photo size-full object-cover"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
+    </picture>
+    <!-- velo scuro: mantiene leggibile il titolo anche con la foto -->
+    <div class="hero-veil absolute inset-0" />
+  </div>
+
+  <div class="shell flex flex-1 flex-col justify-end pt-32 pb-8 md:pb-12">
+    <h1 id="hero-title" class="hero-title font-display leading-[0.96] font-normal tracking-[-0.02em]">
+      <span class="block whitespace-nowrap">Taglio preciso.</span>
+      <span class="block pl-[0.06em] whitespace-nowrap italic md:pl-[1.4em]">Stile tuo.</span>
+    </h1>
+
+    <p class="rise mt-8 max-w-xl text-base text-ivory/80 md:mt-10 md:text-lg" style="animation-delay:.15s">
+      Barbiere e parrucchiere uomo e donna ad Alessandria, in zona Cristo.
+    </p>
+
+    <a
+      href={site.whatsapp.url}
+      target="_blank"
+      rel="noopener"
+      class="rise group mt-10 flex items-center justify-center gap-4 border border-line-strong px-6 py-6 text-lg transition-colors duration-300 hover:border-lacquer hover:bg-lacquer md:mt-14 md:py-8 md:text-xl"
+      style="animation-delay:.3s"
+    >
+      Prenota su WhatsApp
+      <span aria-hidden="true" class="transition-transform duration-300 group-hover:translate-x-1">→</span>
+      <span class="sr-only">(si apre in una nuova scheda)</span>
+    </a>
+    <p class="rise mt-4 text-center text-sm text-ivory-muted" style="animation-delay:.4s">
+      oppure chiama il <a href={site.phone.tel} class="text-ivory underline decoration-line-strong underline-offset-4 hover:decoration-lacquer">{site.phone.display}</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .hero-title {
+    font-size: clamp(2.6rem, 11.6vw, 11rem);
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    /* separa il titolo dalla foto dove passa sopra le mani */
+    text-shadow: 0 0.04em 0.35em rgb(14 13 12 / 0.55);
+  }
+  @media (min-width: 768px) {
+    /* più contenuto: lascia respirare forbici e macchinetta */
+    .hero-title {
+      font-size: clamp(4rem, 8.6vw, 8.5rem);
+    }
+  }
+  .rise {
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  /* Da tablet in su la foto non riempie più tutto lo schermo:
+   * parte sotto il menu, poggia sul fondo e il soggetto (che nello scatto
+   * originale sta a destra, al 62% della larghezza) viene centrato.
+   * I bordi sfumano nel nero della pagina, così non si vede lo stacco. */
+  @media (min-width: 768px) {
+    .hero-frame {
+      position: absolute;
+      inset: 6.5rem 0 0;
+      width: auto;
+      height: auto;
+    }
+    .hero-photo {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: auto;
+      max-width: none;
+      height: 100%;
+      object-fit: contain;
+      transform: translateX(-62%);
+      mask-image:
+        linear-gradient(to right, transparent 0%, #000 22%, #000 90%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, #000 12%);
+      mask-composite: intersect;
+    }
+  }
+  .hero-veil {
+    background:
+      linear-gradient(to bottom, rgb(14 13 12 / 0.55) 0%, transparent 25%, transparent 45%, rgb(14 13 12 / 0.9) 100%),
+      radial-gradient(130% 100% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.6) 100%);
+  }
+</style>

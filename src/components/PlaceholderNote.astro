@@ -1,0 +1,10 @@
+---
+/** Nota visibile per i contenuti di esempio non ancora confermati. */
+interface Props { text: string; class?: string }
+const { text, class: className = '' } = Astro.props;
+---
+
+<p class:list={['inline-flex items-center gap-2 border border-dashed border-line-strong px-3 py-1.5 text-xs text-ivory-muted', className]}>
+  <span class="size-1.5 bg-lacquer" aria-hidden="true"></span>
+  {text}
+</p>

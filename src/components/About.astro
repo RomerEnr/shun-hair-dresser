@@ -1,0 +1,202 @@
+---
+import Seal from './Seal.astro';
+
+// Video verticale (9:16) del salone, "scrubbato" dallo scroll.
+// File in public/video/: salon.mp4 + salon-poster.jpg
+const videoSrc = '/video/salon.mp4';
+const posterSrc = '/video/salon-poster.jpg';
+---
+
+<section id="chi-siamo" class="bg-ink-soft py-24 md:py-36" aria-labelledby="chi-siamo-titolo">
+  <div class="shell grid gap-12 md:grid-cols-[minmax(0,1fr)_auto] md:gap-16 lg:gap-24">
+    <div class="grid gap-10 self-start md:sticky md:top-32 lg:grid-cols-[auto_1fr] lg:gap-16">
+      <div class="flex items-start gap-4 lg:flex-col">
+        <Seal size="3.5rem" />
+        <h2 id="chi-siamo-titolo" class="label pt-1 lg:pt-0">Chi siamo</h2>
+      </div>
+      <div class="max-w-4xl">
+        <p class="font-display text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.18] text-balance">
+          Shun è un salone nuovo in Corso Acqui, nel cuore della zona Cristo. <em class="text-ivory-muted">Barbiere e parrucchiere insieme,</em> per uomo e per donna.
+        </p>
+        <p class="mt-10 max-w-2xl text-lg leading-relaxed text-ivory-muted">
+          Abbiamo rinnovato lo spazio da cima a fondo per lavorare con calma e con cura: dal taglio sfumato alla barba, dalla piega al colore. Si prenota con un messaggio o una telefonata, così il tuo posto è pronto quando arrivi.
+        </p>
+      </div>
+    </div>
+
+    <div class="scrub-track" data-scrub data-src={videoSrc}>
+      <div class="scrub-panel" aria-hidden="true">
+        <video
+          class="scrub-video"
+          muted
+          playsinline
+          preload="auto"
+          disablepictureinpicture
+          poster={posterSrc}
+          tabindex="-1"
+        ></video>
+        <img class="scrub-poster" src={posterSrc} alt="" decoding="async" onerror="this.style.visibility='hidden'" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .scrub-track {
+    /* lunghezza della corsa di scroll durante cui il video resta fermo e scorre */
+    height: 200svh;
+  }
+  .scrub-panel {
+    --panel-h: min(80svh, calc((100vw - 2.5rem) * 16 / 9));
+    position: sticky;
+    top: calc((100svh - var(--panel-h)) / 2);
+    height: var(--panel-h);
+    aspect-ratio: 9 / 16;
+    max-width: 100%;
+    margin-inline: auto;
+    padding: 0.5rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-ink);
+  }
+  .scrub-video,
+  .scrub-poster {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .scrub-poster {
+    position: absolute;
+    inset: 0.5rem;
+    width: calc(100% - 1rem);
+    height: calc(100% - 1rem);
+    transition: opacity 0.5s ease;
+  }
+  .scrub-panel.is-ready .scrub-poster {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (min-width: 768px) {
+    .scrub-track {
+      height: 240vh;
+    }
+    .scrub-panel {
+      --panel-h: min(84vh, 52rem);
+      width: auto;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scrub-track {
+      height: auto;
+    }
+    .scrub-panel {
+      position: relative;
+      top: auto;
+    }
+    .scrub-video {
+      visibility: hidden;
+    }
+  }
+</style>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const track of document.querySelectorAll<HTMLElement>('[data-scrub]')) {
+    const panel = track.querySelector<HTMLElement>('.scrub-panel');
+    const video = track.querySelector<HTMLVideoElement>('video');
+    const src = track.dataset.src;
+    if (!panel || !video || !src || reduce) continue;
+
+    let duration = 0;
+    let target = 0;
+    let current = 0;
+    let rafId = 0;
+    let active = false;
+    let loaded = false;
+
+    const markReady = () => panel.classList.add('is-ready');
+    video.addEventListener('seeked', markReady, { once: true });
+    video.addEventListener('loadeddata', markReady, { once: true });
+    video.addEventListener('loadedmetadata', () => {
+      duration = video.duration || 0;
+      update();
+    });
+
+    // Carica come Blob: il seeking funziona anche senza supporto ai byte-range.
+    const load = async () => {
+      if (loaded) return;
+      loaded = true;
+      try {
+        const res = await fetch(src);
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        video.src = URL.createObjectURL(blob);
+        video.load();
+      } catch {
+        // File assente o rete non disponibile: resta il poster.
+        loaded = false;
+      }
+    };
+
+    // Progresso 0 → 1 tra l'aggancio e lo sgancio del pannello sticky.
+    const progress = () => {
+      const rect = track.getBoundingClientRect();
+      const stickyTop = parseFloat(getComputedStyle(panel).top) || 0;
+      const travel = rect.height - panel.offsetHeight;
+      if (travel <= 0) return 0;
+      return Math.min(1, Math.max(0, (stickyTop - rect.top) / travel));
+    };
+
+    const update = () => {
+      target = progress() * duration;
+    };
+
+    const tick = () => {
+      rafId = 0;
+      if (!active) return;
+      current += (target - current) * 0.15;
+      if (Math.abs(target - current) < 0.001) current = target;
+      if (duration && !video.seeking && video.readyState >= 1 && Math.abs(video.currentTime - current) > 0.01) {
+        video.currentTime = Math.min(current, Math.max(0, duration - 0.05));
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const start = () => {
+      active = true;
+      update();
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+    const stop = () => {
+      active = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+
+    new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            load();
+            start();
+          } else {
+            stop();
+          }
+        }
+      },
+      { rootMargin: '50% 0px' },
+    ).observe(track);
+
+    // iOS: il primo gesto "sblocca" il video per permettere il seek.
+    const prime = () => {
+      const p = video.play();
+      if (p) p.then(() => video.pause()).catch(() => {});
+    };
+    window.addEventListener('touchstart', prime, { once: true, passive: true });
+    window.addEventListener('pointerdown', prime, { once: true, passive: true });
+  }
+</script>

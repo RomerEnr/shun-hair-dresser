@@ -1,0 +1,112 @@
+---
+import Wordmark from './Wordmark.astro';
+import { site } from '../data/site';
+
+const links = [
+  { href: '#servizi', label: 'Servizi' },
+  { href: '#prezzi', label: 'Prezzi' },
+  { href: '#salone', label: 'Il salone' },
+  { href: '#orari', label: 'Orari' },
+];
+---
+
+<header class="absolute inset-x-0 top-0 z-30">
+  <nav aria-label="Principale" class="shell flex items-center justify-between gap-4 py-5 md:py-7">
+    <a href="#top" class="rounded-sm" aria-label={`${site.shortName}, torna all'inizio`}>
+      <Wordmark />
+    </a>
+
+    <ul class="hidden items-center gap-9 text-sm lg:flex">
+      {links.map((l) => (
+        <li><a href={l.href} class="nav-link">{l.label}</a></li>
+      ))}
+    </ul>
+
+    <div class="flex items-center gap-2">
+      <a
+        href={site.whatsapp.url}
+        class="border border-line-strong px-4 py-2.5 text-sm transition-colors hover:border-lacquer hover:bg-lacquer"
+        target="_blank"
+        rel="noopener"
+      >Prenota<span class="sr-only"> su WhatsApp (si apre in una nuova scheda)</span></a>
+
+      <details class="menu relative lg:hidden">
+        <summary class="flex size-[2.6rem] cursor-pointer list-none items-center justify-center border border-line-strong" aria-label="Menu">
+          <span class="menu-icon" aria-hidden="true"></span>
+        </summary>
+        <ul class="absolute right-0 mt-2 w-64 border border-line-strong bg-ink-soft py-2 text-base shadow-2xl">
+          {links.map((l) => (
+            <li><a href={l.href} class="block px-5 py-3 hover:bg-ink">{l.label}</a></li>
+          ))}
+          <li class="mt-1 border-t border-line">
+            <a href={site.phone.tel} class="block px-5 py-3 whitespace-nowrap text-ivory-muted hover:bg-ink">Chiama {site.phone.display}</a>
+          </li>
+        </ul>
+      </details>
+    </div>
+  </nav>
+</header>
+
+<script>
+  // Chiude il menu mobile dopo aver scelto un link o premendo Esc.
+  const menu = document.querySelector<HTMLDetailsElement>('details.menu');
+  menu?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) menu.open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu?.open) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
+</script>
+
+<style>
+  .nav-link {
+    position: relative;
+    padding-block: 0.25rem;
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
+    background: var(--color-lacquer);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu-icon,
+  .menu-icon::before {
+    display: block;
+    width: 1.1rem;
+    height: 1px;
+    background: currentColor;
+    transition: transform 0.2s ease;
+  }
+  .menu-icon {
+    position: relative;
+    transform: translateY(-3px);
+  }
+  .menu-icon::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+  }
+  details[open] .menu-icon {
+    transform: rotate(45deg);
+  }
+  details[open] .menu-icon::before {
+    top: 0;
+    transform: rotate(-90deg);
+  }
+</style>

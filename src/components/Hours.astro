@@ -1,0 +1,81 @@
+---
+import SectionHead from './SectionHead.astro';
+import PlaceholderNote from './PlaceholderNote.astro';
+import { site, hours, hoursArePlaceholder } from '../data/site';
+---
+
+<section id="orari-sezione" class="border-t border-line py-24 md:py-36" aria-labelledby="orari">
+  <div class="shell">
+    <SectionHead id="orari" label="Orari e dove siamo">Ti aspettiamo <em>in Corso Acqui.</em></SectionHead>
+
+    <div class="grid gap-14 lg:grid-cols-[1fr_1fr_1.3fr] lg:gap-16">
+      <div>
+        <h3 class="label mb-4 border-b border-line-strong pb-4 text-ivory">Orari</h3>
+        <dl>
+          {hours.map((h) => (
+            <div class="flex items-baseline justify-between gap-6 border-b border-line py-4">
+              <dt>{h.days}</dt>
+              <dd class:list={['tabular-nums', h.time === 'Chiuso' ? 'text-ivory-muted' : '']}>{h.time}</dd>
+            </div>
+          ))}
+        </dl>
+        {hoursArePlaceholder && <PlaceholderNote class="mt-6" text="Orari di esempio, da confermare" />}
+      </div>
+
+      <div>
+        <h3 class="label mb-4 border-b border-line-strong pb-4 text-ivory">Contatti</h3>
+        <address class="not-italic">
+          <p class="font-display text-2xl leading-snug">
+            {site.address.street}<br />
+            {site.address.postalCode} {site.address.city}
+          </p>
+          <p class="mt-1 text-ivory-muted">{site.address.area[0].toUpperCase() + site.address.area.slice(1)}</p>
+          <ul class="mt-8 border-t border-line">
+            <li class="border-b border-line">
+              <a href={site.phone.tel} class="contact-row"><span class="text-ivory-muted">Telefono</span><span>{site.phone.display}</span></a>
+            </li>
+            <li class="border-b border-line">
+              <a href={site.whatsapp.url} target="_blank" rel="noopener" class="contact-row"><span class="text-ivory-muted">WhatsApp</span><span>Scrivici <span aria-hidden="true">→</span><span class="sr-only">(nuova scheda)</span></span></a>
+            </li>
+            <li class="border-b border-line">
+              <a href={site.instagram.url} target="_blank" rel="noopener" class="contact-row"><span class="text-ivory-muted">Instagram</span><span>Seguici <span aria-hidden="true">→</span><span class="sr-only">(nuova scheda)</span></span></a>
+            </li>
+          </ul>
+        </address>
+        <a href={site.maps.url} target="_blank" rel="noopener" class="mt-8 inline-flex items-center gap-3 border border-line-strong px-5 py-3 transition-colors hover:border-lacquer hover:bg-lacquer">
+          Apri in Google Maps <span aria-hidden="true">↗</span><span class="sr-only">(nuova scheda)</span>
+        </a>
+      </div>
+
+      <div class="map relative min-h-[320px] border border-line bg-ink-soft lg:min-h-0">
+        <iframe
+          title={`Mappa: ${site.address.street}, ${site.address.city}`}
+          src={site.maps.embed}
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          class="absolute inset-0 size-full"
+        ></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1rem;
+    transition: color 0.2s ease;
+  }
+  .contact-row:hover span:last-child {
+    color: var(--color-ivory);
+    text-decoration: underline;
+    text-decoration-color: var(--color-lacquer);
+    text-underline-offset: 4px;
+  }
+  /* Mappa in toni scuri, coerente con la pagina */
+  .map iframe {
+    filter: grayscale(1) invert(0.9) contrast(0.85) brightness(0.95);
+  }
+</style>
