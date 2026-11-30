@@ -2,33 +2,38 @@
 import { Image } from 'astro:assets';
 import SectionHead from './SectionHead.astro';
 import PlaceholderNote from './PlaceholderNote.astro';
-import { site, services, servicesArePlaceholder, prices, pricesArePlaceholder } from '../data/site';
+import { whatsappUrl, services, servicesArePlaceholder, prices, pricesArePlaceholder, type Price } from '../data/site';
 import fotoUomo from '../assets/servizi-uomo.jpg';
 import fotoDonna from '../assets/servizi-donna.jpg';
 
-/* Servizi e listino in un'unica sezione: un blocco per Uomo e uno per Donna,
+/* Servizi e listino in un'unica sezione: un blocco per Donna e uno per Uomo,
  * ciascuno con foto laterale e righe di prezzo. I prezzi vengono da `prices`
  * (abbinati per titolo); gli elenchi `services.*.items` non sono più mostrati. */
 const findPrices = (title: string) => prices.find((p) => p.title === title)?.items ?? [];
 
+// Donna prima: è il lavoro principale del salone (colore e balayage).
 const blocks = [
-  {
-    ...services.uomo,
-    items: findPrices(services.uomo.title),
-    image: fotoUomo,
-    alt: 'Rasoio, pennello da barba e crema su ardesia scura',
-  },
   {
     ...services.donna,
     items: findPrices(services.donna.title),
     image: fotoDonna,
     alt: 'Forbici, spazzola tonda e olio per capelli su ardesia scura',
   },
+  {
+    ...services.uomo,
+    items: findPrices(services.uomo.title),
+    image: fotoUomo,
+    alt: 'Rasoio, pennello da barba e crema su ardesia scura',
+  },
 ];
 
-/** "da € 18" → { prefix: 'da', amount: '€ 18' } */
-const splitPrice = (price: string) =>
-  price.startsWith('da ') ? { prefix: 'da', amount: price.slice(3) } : { prefix: '', amount: price };
+/** "da € 18" → { prefix: 'da', amount: '€ 18' }; "su richiesta" → { onRequest: true } */
+const splitPrice = (price: Price) =>
+  price === 'su richiesta'
+    ? { prefix: '', amount: '', onRequest: true }
+    : price.startsWith('da ')
+      ? { prefix: 'da', amount: price.slice(3), onRequest: false }
+      : { prefix: '', amount: price, onRequest: false };
 
 const showNote = servicesArePlaceholder || pricesArePlaceholder;
 ---
@@ -36,7 +41,7 @@ const showNote = servicesArePlaceholder || pricesArePlaceholder;
 <section id="servizi-sezione" class="border-t border-line py-24 md:py-36" aria-labelledby="servizi">
   <div class="shell">
     <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-2">
-      <SectionHead id="servizi" label="Servizi">Servizi e <em>prezzi</em></SectionHead>
+      <SectionHead id="servizi">Servizi e <em>prezzi</em></SectionHead>
       {showNote && <PlaceholderNote class="mb-12 md:mb-16" text="Servizi e prezzi di esempio, da confermare" />}
     </div>
 
@@ -64,19 +69,23 @@ const showNote = servicesArePlaceholder || pricesArePlaceholder;
 
             <ul class="border-t border-line">
               {b.items.map((item) => {
-                const { prefix, amount } = splitPrice(item.price);
+                const { prefix, amount, onRequest } = splitPrice(item.price);
                 return (
                   <li class="flex gap-4 border-b border-line py-5 md:gap-5 md:py-6">
                     <span class="pt-[0.55em] text-ivory-muted md:pt-[0.7em]" aria-hidden="true">→</span>
                     <div class="min-w-0 flex-1">
-                      <p class="flex items-baseline gap-3 font-display text-[1.6rem] leading-tight md:text-[1.9rem]">
+                      <p class="price-line flex gap-3 font-display text-[1.6rem] leading-tight md:text-[1.9rem]">
                         <span class="min-w-0">{item.name}</span>
                         <span class="sr-only">, </span>
                         <span class="min-w-6 flex-1 border-b border-dotted border-line-strong" aria-hidden="true"></span>
-                        <span class="whitespace-nowrap tabular-nums">
-                          {prefix && <span class="mr-1 font-sans text-sm text-ivory-muted">{prefix}</span>}
-                          {amount}
-                        </span>
+                        {onRequest ? (
+                          <span class="font-sans text-sm whitespace-nowrap text-ivory-muted">su richiesta</span>
+                        ) : (
+                          <span class="whitespace-nowrap tabular-nums">
+                            {prefix && <span class="mr-1 font-sans text-sm text-ivory-muted">{prefix}</span>}
+                            {amount}
+                          </span>
+                        )}
                       </p>
                       {item.note && <p class="mt-1.5 text-sm text-ivory-muted">{item.note}</p>}
                     </div>
@@ -86,10 +95,10 @@ const showNote = servicesArePlaceholder || pricesArePlaceholder;
             </ul>
 
             <a
-              href={site.whatsapp.url}
+              href={whatsappUrl(`Ciao! Vorrei prenotare per ${b.title}. Quando avete un posto libero?`)}
               target="_blank"
               rel="noopener"
-              class="group mt-10 inline-flex items-center gap-4 border border-line-strong px-6 py-4 text-base transition-colors duration-300 hover:border-lacquer hover:bg-lacquer md:text-lg"
+              class="btn-book group mt-10 px-6 py-4 text-base md:text-lg"
             >
               Prenota su WhatsApp
               <span aria-hidden="true" class="transition-transform duration-300 group-hover:translate-x-1">→</span>
@@ -101,3 +110,12 @@ const showNote = servicesArePlaceholder || pricesArePlaceholder;
     </div>
   </div>
 </section>
+
+<style>
+  /* Puntini e prezzo sull'ULTIMA riga del nome quando va a capo
+   * (es. "Rasatura tradizionale" su mobile). */
+  .price-line {
+    align-items: baseline;
+    align-items: last baseline;
+  }
+</style>

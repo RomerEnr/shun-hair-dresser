@@ -1,15 +1,11 @@
 ---
-/** Intestazione di sezione: etichetta con piccolo marcatore rosso + titolo serif. */
-interface Props { id: string; label: string; class?: string }
-const { id, label, class: className = '' } = Astro.props;
+/** Intestazione di sezione: solo il titolo serif, grande, senza etichetta sopra. */
+interface Props { id: string; class?: string }
+const { id, class: className = '' } = Astro.props;
 ---
 
 <header class:list={['mb-12 md:mb-16', className]}>
-  <p class="label mb-5 flex items-center gap-3">
-    <span class="inline-block size-2 bg-lacquer" aria-hidden="true"></span>
-    {label}
-  </p>
-  <h2 id={id} class="font-display text-[clamp(2.5rem,7vw,5.5rem)] leading-[0.98] font-normal tracking-[-0.01em] text-balance">
+  <h2 id={id} class="font-display text-[clamp(2.75rem,7.5vw,6rem)] leading-[0.96] font-normal tracking-[-0.015em] text-balance">
     <slot />
   </h2>
 </header>

@@ -5,8 +5,16 @@ import JsonLd from '../components/JsonLd.astro';
 import { site } from '../data/site';
 import ogSource from '../assets/reformada_01.jpg';
 
-const { title, description } = site.seo;
-const canonical = site.url ? new URL('/', site.url).href : null;
+interface Props {
+  /** Pagine interne (es. /agenda): titolo proprio, niente indicizzazione né JSON-LD. */
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+const { noindex = false } = Astro.props;
+const title = Astro.props.title ?? site.seo.title;
+const description = Astro.props.description ?? site.seo.description;
+const canonical = site.url && !noindex ? new URL('/', site.url).href : null;
 const og = site.url ? await getImage({ src: ogSource, width: 509, format: 'jpg' }) : null;
 const ogImage = og && site.url ? new URL(og.src, site.url).href : null;
 ---
@@ -15,11 +23,12 @@ const ogImage = og && site.url ? new URL(og.src, site.url).href : null;
 <html lang="it">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#0e0d0c" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/favicon.svg`} />
     {canonical && <link rel="canonical" href={canonical} />}
 
     <meta property="og:type" content="website" />
@@ -31,7 +40,7 @@ const ogImage = og && site.url ? new URL(og.src, site.url).href : null;
     {ogImage && <meta property="og:image" content={ogImage} />}
     <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
 
-    <JsonLd />
+    {!noindex && <JsonLd />}
   </head>
   <body class="min-h-dvh">
     <a href="#contenuto" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-ivory focus:px-4 focus:py-2 focus:text-ink">

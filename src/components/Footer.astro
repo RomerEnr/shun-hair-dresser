@@ -1,42 +1,71 @@
 ---
-import Seal from './Seal.astro';
-import Wordmark from './Wordmark.astro';
+/* Congedo della pagina, fuori da <main>: la targa del salone (firma dentro il
+ * cerchio, alone di fori attorno) e la riga legale. [data-bars-stop]: qui le
+ * barre fisse spariscono, così non coprono mai il fondo della pagina. */
+import Logo from './Logo.astro';
+import Perforation from './Perforation.astro';
+import PlaceholderNote from './PlaceholderNote.astro';
 import { site } from '../data/site';
 const year = new Date().getFullYear();
 ---
 
-<section class="border-t border-line py-24 text-center md:py-36" aria-labelledby="cta-finale">
+<footer class="border-t border-line pt-16 pb-10 text-sm md:pt-24" data-bars-stop>
   <div class="shell flex flex-col items-center">
-    <Seal size="3rem" />
-    <h2 id="cta-finale" class="mt-10 font-display text-[clamp(2.75rem,8vw,6.5rem)] leading-[0.98] text-balance">
-      Il tuo posto <em>è pronto.</em>
-    </h2>
-    <p class="mt-6 max-w-md text-ivory-muted md:text-lg">Scrivici su WhatsApp con il giorno che preferisci: ti rispondiamo con l’orario libero.</p>
-    <a
-      href={site.whatsapp.url}
-      target="_blank"
-      rel="noopener"
-      class="mt-12 flex w-full max-w-2xl items-center justify-center gap-4 border border-line-strong px-6 py-6 text-lg transition-colors duration-300 hover:border-lacquer hover:bg-lacquer md:text-xl"
-    >
-      Prenota su WhatsApp <span aria-hidden="true">→</span><span class="sr-only">(si apre in una nuova scheda)</span>
-    </a>
-    <p class="mt-4 text-sm text-ivory-muted">
-      oppure chiama il <a href={site.phone.tel} class="text-ivory underline decoration-line-strong underline-offset-4 hover:decoration-lacquer">{site.phone.display}</a>
-    </p>
+    <div class="plate relative grid place-items-center" data-plate>
+      <Perforation class="plate-halo absolute inset-0 size-full text-ivory" seed={3} count={360} />
+      <div class="plate-inner relative flex flex-col items-center">
+        <Logo class="plate-logo" stroke={10} title={site.shortName} />
+        <p class="mt-[0.9em] text-center text-[0.6875rem] leading-[1.5] font-medium tracking-[0.2em] text-ivory-muted uppercase md:text-[0.75rem]">
+          Barber Shop &amp;<br />Hair Dresser
+        </p>
+      </div>
+    </div>
   </div>
-</section>
 
-<footer class="border-t border-line py-12 text-sm">
-  <div class="shell grid items-center gap-6 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
-    <Wordmark sealSize="1.8rem" />
-    <address class="not-italic text-ivory-muted lg:text-center">
-      {site.address.street}, {site.address.postalCode} {site.address.city} · <a href={site.phone.tel} class="whitespace-nowrap hover:text-ivory">{site.phone.display}</a>
-    </address>
-    <a href={site.instagram.url} target="_blank" rel="noopener" class="text-ivory-muted hover:text-ivory">
+  <div class="shell mt-14 flex flex-col gap-2 border-t border-line pt-6 text-ivory-muted sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <!-- riga legale: P. IVA da site.vatNumber; finché manca, la nota "da inserire" -->
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+      <p>© {year} {site.name}</p>
+      {site.vatNumber ? <p class="tabular-nums">P. IVA {site.vatNumber}</p> : <PlaceholderNote text="P. IVA da inserire" />}
+    </div>
+    <a href={site.instagram.url} target="_blank" rel="noopener" class="-my-3 self-start py-3 hover:text-ivory sm:self-auto">
       Instagram @{site.instagram.handle}<span class="sr-only"> (nuova scheda)</span>
     </a>
   </div>
-  <div class="shell mt-10">
-    <p class="text-xs text-ivory-muted">© {year} {site.name}</p>
-  </div>
 </footer>
+
+<style>
+  .plate {
+    width: min(24rem, 84vw);
+    aspect-ratio: 1;
+    /* l'alone è rotondo: gli angoli vuoti del quadrato non contano come spazio */
+    margin-block: -1.5rem;
+  }
+  .plate-inner {
+    width: 40%;
+  }
+  :global(.plate-logo) {
+    width: 100%;
+  }
+  /* alone attenuato come la lamiera; l'intensità è per foro, così l'accensione può arrivare al pieno */
+  :global(.plate-halo) {
+    --halo-rest: 0.4;
+  }
+</style>
+
+<script>
+  /* La targa si accende una volta, quando entra per buona parte nello schermo. */
+  const plate = document.querySelector<HTMLElement>('[data-plate]');
+  if (plate && 'IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          plate.classList.add('is-lit');
+          io.disconnect();
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(plate);
+  }
+</script>

@@ -2,21 +2,23 @@
 import Layout from '../layouts/Layout.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
+import Lavori from '../components/Lavori.astro';
 import Services from '../components/Services.astro';
-import Gallery from '../components/Gallery.astro';
-import About from '../components/About.astro';
-import Hours from '../components/Hours.astro';
+import Salone from '../components/Salone.astro';
+import Closing from '../components/Closing.astro';
 import Footer from '../components/Footer.astro';
+import BookingBars from '../components/BookingBars.astro';
 ---
 
 <Layout>
   <Nav />
   <main id="contenuto">
     <Hero />
+    <Lavori />
     <Services />
-    <Gallery />
-    <About />
-    <Hours />
+    <Salone />
+    <Closing />
   </main>
   <Footer />
+  <BookingBars />
 </Layout>

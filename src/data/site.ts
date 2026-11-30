@@ -7,23 +7,27 @@ const phoneE164 = '+393922909703';
 const whatsappMessage =
   'Ciao! Vorrei prenotare un appuntamento da Shun. Quando avete un posto libero?';
 
+/** Link WhatsApp (wa.me) con messaggio precompilato. */
+export const whatsappUrl = (message: string = whatsappMessage) =>
+  `https://wa.me/${phoneE164.replace('+', '')}?text=${encodeURIComponent(message)}`;
+
 export const site = {
   name: 'Shun Barber Shop & Hair Dresser',
   shortName: 'Shun',
   tagline: 'Barber Shop & Hair Dresser',
 
+  // TODO: Partita IVA del salone (11 cifre, es. '01234567890'), obbligatoria nel
+  // sito. Finché è null il footer mostra la nota "P. IVA da inserire". Non inventarla.
+  vatNumber: null as string | null,
+
   // TODO: dominio definitivo (es. 'https://www.dominio.it'). Finché è vuoto non si
   // generano canonical, og:url né og:image (richiedono URL assoluti).
   url: '',
 
-  // TODO: carattere cinese di "Shun" NON ancora confermato dal titolare.
-  // Lascialo vuoto finché non c'è conferma: il sigillo mostra una "S" di riserva.
-  sealCharacter: '',
-
   seo: {
-    title: 'Shun · Barbiere e parrucchiere uomo e donna ad Alessandria',
+    title: 'Shun · Parrucchiere donna e barbiere uomo ad Alessandria',
     description:
-      'Barber shop e parrucchiere uomo e donna in Corso Acqui 181/C, zona Cristo, Alessandria. Prenota su WhatsApp o al telefono: +39 392 290 9703.',
+      'Parrucchiere donna e barbiere uomo in Corso Acqui 181/C, zona Cristo, Alessandria. Prenota su WhatsApp o al telefono: +39 392 290 9703.',
   },
 
   address: {
@@ -43,7 +47,7 @@ export const site = {
 
   whatsapp: {
     message: whatsappMessage,
-    url: `https://wa.me/${phoneE164.replace('+', '')}?text=${encodeURIComponent(whatsappMessage)}`,
+    url: whatsappUrl(whatsappMessage),
   },
 
   instagram: {
@@ -54,11 +58,18 @@ export const site = {
   maps: {
     url: 'https://www.google.com/maps/search/?api=1&query=' +
       encodeURIComponent('Corso Acqui 181/C, 15121 Alessandria'),
-    embed: 'https://www.google.com/maps?q=' +
-      encodeURIComponent('Corso Acqui 181/C, 15121 Alessandria') +
-      '&hl=it&output=embed',
+    // La mappa nella pagina è un'immagine statica: se cambia l'indirizzo,
+    // rigenerarla con web/scripts/make-map.py (coordinate in cima al file).
   },
 };
+
+/** Voci del menu (barra in alto e barra fissa su desktop). */
+export const navLinks = [
+  { href: '#lavori', label: 'Lavori' },
+  { href: '#servizi', label: 'Servizi' },
+  { href: '#salone', label: 'Il salone' },
+  { href: '#orari', label: 'Orari' },
+];
 
 /* ------------------------------------------------------------------ */
 /* Servizi                                                             */
@@ -101,7 +112,15 @@ export const services = {
 // poi mettere a false (sparisce la nota "Prezzi di esempio").
 export const pricesArePlaceholder = true;
 
-export type PriceItem = { name: string; note?: string; price: string };
+/**
+ * Prezzo di una voce:
+ *   '€ 15'          prezzo fisso
+ *   'da € 35'       prezzo di partenza ("da" in piccolo)
+ *   'su richiesta'  senza cifra (es. colori su misura): in piccolo, senza "€"
+ */
+export type Price = `€ ${number}` | `da € ${number}` | 'su richiesta';
+
+export type PriceItem = { name: string; note?: string; price: Price };
 
 export const prices: { title: string; items: PriceItem[] }[] = [
   {
@@ -130,14 +149,38 @@ export const prices: { title: string; items: PriceItem[] }[] = [
 /* Orari                                                               */
 /* ------------------------------------------------------------------ */
 
-// TODO: orari di esempio. Sostituire con quelli reali e poi mettere a false.
-// Quando è false, aggiungere anche openingHoursSpecification nel JSON-LD
-// (src/components/JsonLd.astro).
-export const hoursArePlaceholder = true;
+// Orari reali (dal profilo Instagram del salone, confermati).
+export const hoursArePlaceholder = false;
 
-export const hours: { days: string; time: string }[] = [
-  { days: 'Lunedì', time: 'Chiuso' },
-  { days: 'Martedì – Venerdì', time: '9:00 – 19:30' },
-  { days: 'Sabato', time: '9:00 – 18:00' },
-  { days: 'Domenica', time: 'Chiuso' },
+/** Fascia di apertura, ora di Roma, formato 24h 'HH:MM'. */
+export type Interval = { open: string; close: string };
+/** 1 = lunedì … 7 = domenica (ISO 8601). */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/**
+ * Orario per giorno. Array vuoto = chiuso.
+ * Per una pausa pranzo basta mettere due fasce, es.
+ *   [{ open: '09:00', close: '13:00' }, { open: '15:00', close: '19:30' }]
+ */
+export const openingHours: Record<Weekday, Interval[]> = {
+  1: [{ open: '09:00', close: '19:30' }],
+  2: [{ open: '09:00', close: '19:30' }],
+  3: [{ open: '09:00', close: '19:30' }],
+  4: [{ open: '09:00', close: '19:30' }],
+  5: [{ open: '09:00', close: '19:30' }],
+  6: [{ open: '09:30', close: '20:00' }],
+  7: [],
+};
+
+/**
+ * Righe mostrate nella pagina (e nel JSON-LD). I giorni di una riga devono
+ * avere lo stesso orario: viene mostrato quello del primo giorno.
+ */
+export const hoursRows: { label: string; days: Weekday[] }[] = [
+  { label: 'Lunedì – Venerdì', days: [1, 2, 3, 4, 5] },
+  { label: 'Sabato', days: [6] },
+  { label: 'Domenica', days: [7] },
 ];
+
+/** '09:00' → '9:00' */
+export const formatTime = (t: string) => t.replace(/^0(\d)/, '$1');

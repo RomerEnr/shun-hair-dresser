@@ -1,0 +1,165 @@
+---
+/* Prenotazione sempre a portata di mano.
+ * - Mobile (<1024px): barra fissa in basso, WhatsApp + Chiama.
+ * - Desktop (≥1024px): barra compatta fissa in alto con marchio, menu e "Prenota".
+ * Compaiono dopo aver lasciato l'hero (#top) e spariscono quando entra in vista
+ * la chiusura della pagina ([data-bars-stop]: blocco di prenotazione e footer;
+ * non la griglia Orari / Dove siamo / Contatti, dove la barra mobile resta),
+ * così non coprono mai il footer. Nascoste = `inert` + visibility:hidden (fuori dal
+ * tab e dai lettori di schermo). Senza JS restano nascoste. */
+import Wordmark from './Wordmark.astro';
+import { site, navLinks } from '../data/site';
+---
+
+<div class="bar bar-top hidden lg:block" data-bar inert>
+  <nav aria-label="Rapida" class="shell flex items-center justify-between gap-6 py-2.5">
+    <a href="#top" class="rounded-sm" aria-label={`${site.shortName}, torna all'inizio`}>
+      <Wordmark class="bar-wordmark" />
+    </a>
+    <div class="flex items-center gap-9">
+      <ul class="flex items-center gap-9 text-sm">
+        {navLinks.map((l) => (
+          <li><a href={l.href} class="bar-link">{l.label}</a></li>
+        ))}
+      </ul>
+      <a href={site.whatsapp.url} class="btn-book px-4 py-2.5 text-sm" target="_blank" rel="noopener"
+        >Prenota<span class="sr-only"> su WhatsApp (si apre in una nuova scheda)</span></a
+      >
+    </div>
+  </nav>
+</div>
+
+<div class="bar bar-bottom lg:hidden" data-bar inert>
+  <div class="grid grid-cols-2 gap-2 px-3 pt-2">
+    <a href={site.whatsapp.url} target="_blank" rel="noopener" class="btn-book min-h-12 text-base">
+      WhatsApp<span class="sr-only"> (si apre in una nuova scheda)</span>
+    </a>
+    <a href={site.phone.tel} class="call flex min-h-12 items-center justify-center border border-line-strong text-base">
+      Chiama<span class="sr-only"> il {site.phone.display}</span>
+    </a>
+  </div>
+</div>
+
+<style>
+  .bar {
+    position: fixed;
+    inset-inline: 0;
+    z-index: 40;
+    visibility: hidden;
+    transition:
+      transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s linear 0.4s;
+  }
+  .bar.is-shown {
+    visibility: visible;
+    transform: none;
+    transition:
+      transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+      visibility 0s;
+  }
+  .bar-top {
+    top: 0;
+    transform: translateY(-100%);
+    background: rgb(14 13 12 / 0.95);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .bar-bottom {
+    bottom: 0;
+    transform: translateY(100%);
+    background: var(--color-ink);
+    border-top: 1px solid var(--color-line);
+    /* barra ≥ 56px (8 + 48) + area sicura dell'iPhone */
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  }
+  .bar-top.is-shown,
+  .bar-bottom.is-shown {
+    transform: none;
+  }
+  :global(.bar-wordmark .wordmark-logo) {
+    width: 4.75rem;
+  }
+  :global(.bar-wordmark .wordmark-tagline) {
+    display: none;
+  }
+  .bar-link {
+    position: relative;
+    padding-block: 0.25rem;
+  }
+  .bar-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+  .bar-link:hover::after,
+  .bar-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+  .call {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+  .call:hover,
+  .call:active {
+    background: var(--color-ivory);
+    color: var(--color-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar,
+    .bar.is-shown {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const bars = [...document.querySelectorAll<HTMLElement>('[data-bar]')];
+  const hero = document.getElementById('top');
+  const stops = [...document.querySelectorAll<HTMLElement>('[data-bars-stop]')];
+
+  if (bars.length && hero && 'IntersectionObserver' in window) {
+    let heroVisible = true;
+    const stopVisible = new Set<Element>();
+
+    const render = () => {
+      const show = !heroVisible && stopVisible.size === 0;
+      for (const bar of bars) {
+        bar.classList.toggle('is-shown', show);
+        bar.inert = !show;
+      }
+    };
+
+    // L'hero conta come "in vista" finché il suo fondo sta sotto il primo quarto
+    // dello schermo: la barra arriva quando il bottone dell'hero sta uscendo.
+    new IntersectionObserver(
+      ([e]) => {
+        heroVisible = e.isIntersecting;
+        render();
+      },
+      { rootMargin: '-25% 0px 0px 0px' },
+    ).observe(hero);
+
+    // Una chiusura conta solo nella fascia centrale dello schermo (fuori dal
+    // 20% in alto e in basso): la coda del blocco di prenotazione in cima o
+    // l'inizio del footer in fondo non nascondono le barre mentre si leggono
+    // orari e indirizzo.
+    const stopObserver = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) stopVisible.add(e.target);
+          else stopVisible.delete(e.target);
+        }
+        render();
+      },
+      { rootMargin: '-20% 0px -20% 0px' },
+    );
+    stops.forEach((s) => stopObserver.observe(s));
+  }
+</script>

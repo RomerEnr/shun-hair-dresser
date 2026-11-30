@@ -1,0 +1,540 @@
+---
+/* Chiusura della pagina, dentro <main>:
+ * 1. Prenotazione (pila centrata): titolo, stato "Aperto ora / Chiuso ora"
+ *    (informazione prima dell'azione), costruttore del messaggio, bottone rosso,
+ *    "oppure chiama". Ha [data-bars-stop]: qui le barre fisse spariscono.
+ * 2. Informazioni in tre colonne: Orari (id="orari", destinazione del menu),
+ *    Dove siamo (mappa statica da OpenStreetMap, senza embed né cookie), Contatti.
+ *    Niente [data-bars-stop]: la barra mobile resta disponibile mentre si legge. */
+import { getImage } from 'astro:assets';
+import PlaceholderNote from './PlaceholderNote.astro';
+import { site, openingHours, hoursRows, hoursArePlaceholder, formatTime } from '../data/site';
+import mapLandscape from '../assets/map-landscape.webp';
+import mapPortrait from '../assets/map-portrait.webp';
+
+const rows = hoursRows.map((r) => ({ ...r, intervals: openingHours[r.days[0]] }));
+const area = site.address.area[0].toUpperCase() + site.address.area.slice(1);
+
+/* Mappa statica (web/scripts/make-map.py): tile OpenStreetMap tonalizzate
+ * sulla palette, due ritagli centrati sul salone. Il pin è disegnato al centro.
+ *   - map-landscape.webp 16:10, da 640px (colonna 4:3 su desktop, 2:1 su tablet)
+ *   - map-portrait.webp  1:1, telefono */
+const mapWide = await Promise.all(
+  [800, 1200, 1600].map((width) => getImage({ src: mapLandscape, width, format: 'webp', quality: 75 })),
+);
+const mapSquare = await Promise.all(
+  [500, 750, 1000].map((width) => getImage({ src: mapPortrait, width, format: 'webp', quality: 75 })),
+);
+const srcset = (set: typeof mapWide) => set.map((img) => `${img.src} ${img.attributes.width}w`).join(', ');
+const mapAlt = `Mappa della ${site.address.area} ad ${site.address.city} con Shun in ${site.address.street}`;
+
+/* Costruttore del messaggio WhatsApp: opzioni facoltative, una per gruppo.
+ * `text` è il frammento inserito nella frase (vedi lo script in fondo). */
+const builderGroups = [
+  {
+    name: 'servizio',
+    legend: 'Servizio',
+    options: [
+      { label: 'Donna', text: 'Donna' },
+      { label: 'Uomo', text: 'Uomo' },
+      { label: 'Bambino', text: 'Bambino' },
+    ],
+  },
+  {
+    name: 'giorno',
+    legend: 'Giorno',
+    options: [
+      { label: 'Oggi', text: 'oggi', today: true },
+      { label: 'Domani', text: 'domani' },
+      { label: 'Questa settimana', text: 'questa settimana' },
+      { label: 'Altro', text: '' },
+    ],
+  },
+];
+---
+
+<section id="prenota" class="border-t border-line pt-24 pb-20 text-center md:pt-36 md:pb-28" aria-labelledby="prenota-titolo" data-bars-stop>
+  <div class="shell flex flex-col items-center">
+    <h2 id="prenota-titolo" class="font-display text-[clamp(2.75rem,8vw,6.5rem)] leading-[0.98] text-balance">
+      Il tuo posto <em>è pronto.</em>
+    </h2>
+    <p class="mt-6 max-w-md text-ivory-muted md:text-lg">Scrivici su WhatsApp con il giorno che preferisci: ti rispondiamo con l’orario libero.</p>
+    <!-- stato in tempo reale (ora di Roma), riempito dallo script; senza JS resta nascosto -->
+    <p class="mt-10 text-ivory-muted" data-hours-status hidden></p>
+    <!-- senza JS resta nascosto e il bottone apre il messaggio generico -->
+    <div class="mt-12 w-full max-w-xl space-y-7" data-wa-builder hidden>
+      {builderGroups.map((g) => (
+        <fieldset class="min-w-0" data-group={g.name}>
+          <legend class="float-left mb-3 w-full text-center text-sm text-ivory-muted">{g.legend}</legend>
+          <div class="clear-both flex flex-wrap justify-center gap-2">
+            {g.options.map((o) => (
+              <button type="button" class="wa-option" aria-pressed="false" data-text={o.text} data-today={o.today ? '' : undefined}>{o.label}</button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <!-- anteprima: il testo esatto che si apre in WhatsApp (aggiornato dallo script).
+           Niente aria-live: i bottoni annunciano già "premuto"; il testo si legge
+           in ordine subito prima del bottone, senza ripeterlo a ogni clic. -->
+      <figure class="pt-2">
+        <p class="wa-bubble" data-wa-preview>{site.whatsapp.message}</p>
+        <figcaption class="mt-3 text-sm text-ivory-muted">Si apre WhatsApp con questo testo: puoi cambiarlo prima di inviarlo.</figcaption>
+      </figure>
+    </div>
+    <a
+      href={site.whatsapp.url}
+      target="_blank"
+      rel="noopener"
+      data-wa-link
+      class="btn-book mt-12 w-full px-8 py-5 text-lg sm:w-auto md:px-10 md:py-6 md:text-xl"
+    >
+      Prenota su WhatsApp <span aria-hidden="true">→</span><span class="sr-only">(si apre in una nuova scheda)</span>
+    </a>
+    <p class="mt-4 text-sm text-ivory-muted">
+      oppure chiama il <a href={site.phone.tel} class="-my-3 inline-block py-3 text-ivory underline decoration-line-strong underline-offset-4 hover:decoration-ivory">{site.phone.display}</a>
+    </p>
+  </div>
+</section>
+
+<section class="pb-20 md:pb-28" aria-label="Orari, indirizzo e contatti">
+  <div class="shell">
+    <div class="grid gap-14 border-t border-line pt-14 md:pt-20 lg:grid-cols-3 lg:gap-16">
+      <div>
+        <h3 id="orari" class="info-head">Orari</h3>
+        <dl data-hours={JSON.stringify(openingHours)}>
+          {rows.map((r) => (
+            <div class="hours-row flex items-baseline justify-between gap-6 border-b border-line py-4" data-days={r.days.join(',')}>
+              <dt>{r.label}</dt>
+              <dd class:list={['text-right tabular-nums', r.intervals.length === 0 && 'text-ivory-muted']}>
+                {r.intervals.length === 0
+                  ? 'Chiuso'
+                  : r.intervals.map((iv) => (
+                      <span class="block">{formatTime(iv.open)} – {formatTime(iv.close)}</span>
+                    ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {hoursArePlaceholder && <PlaceholderNote class="mt-6" text="Orari di esempio, da confermare" />}
+      </div>
+
+      <div>
+        <h3 class="info-head">Dove siamo</h3>
+        <address class="not-italic">
+          <p class="font-display text-2xl leading-snug">
+            {site.address.street}<br />
+            {site.address.postalCode} {site.address.city}
+          </p>
+          <p class="mt-1 text-ivory-muted">{area}</p>
+        </address>
+        <!-- Mappa statica: un solo link (la riga sotto), che con ::after copre
+             anche l'immagine; l'attribuzione OSM resta cliccabile sopra. -->
+        <figure class="map mt-6" data-map>
+          <div class="map-frame">
+            <picture>
+              <source media="(min-width: 640px)" type="image/webp" srcset={srcset(mapWide)} sizes="(min-width: 1024px) 34vw, 100vw" />
+              <img
+                src={mapSquare[1].src}
+                srcset={srcset(mapSquare)}
+                sizes="100vw"
+                alt={mapAlt}
+                width={mapPortrait.width}
+                height={mapPortrait.height}
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+            <span class="map-pin" aria-hidden="true"></span>
+            <small class="map-credit">
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors<span class="sr-only"> (nuova scheda)</span></a>
+            </small>
+          </div>
+          <figcaption>
+            <a href={site.maps.url} target="_blank" rel="noopener" class="map-link info-row border-y border-line">
+              <span>Apri in Google Maps<span class="sr-only"> (nuova scheda)</span></span><span aria-hidden="true">↗</span>
+            </a>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div>
+        <h3 class="info-head">Contatti</h3>
+        <ul>
+          <li class="border-b border-line">
+            <a href={site.phone.tel} class="info-row"><span class="text-ivory-muted">Telefono</span><span class="whitespace-nowrap">{site.phone.display}</span></a>
+          </li>
+          <li class="border-b border-line">
+            <a href={site.instagram.url} target="_blank" rel="noopener" class="info-row"><span class="text-ivory-muted">Instagram</span><span>Seguici <span aria-hidden="true">→</span><span class="sr-only">(nuova scheda)</span></span></a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .info-head {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-line-strong);
+    font-family: var(--font-display);
+    font-size: 1.875rem;
+    line-height: 1.25;
+  }
+  .info-row {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1rem;
+  }
+  .info-row:hover > span:not([aria-hidden], .text-ivory-muted) {
+    text-decoration: underline;
+    text-decoration-color: var(--color-ivory);
+    text-underline-offset: 4px;
+  }
+  /* Mappa statica: quadrata sul telefono, 2:1 da tablet, 4:3 nella colonna.
+   * I bordi sfumano nel fondo inchiostro; il centro (il salone) resta pieno. */
+  .map {
+    position: relative;
+  }
+  .map-frame {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--color-ink);
+  }
+  @media (min-width: 640px) {
+    .map-frame {
+      aspect-ratio: 2 / 1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .map-frame {
+      aspect-ratio: 4 / 3;
+    }
+  }
+  .map-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+      linear-gradient(to bottom, transparent, #000 16%, #000 80%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+      linear-gradient(to bottom, transparent, #000 16%, #000 80%, transparent);
+    mask-composite: intersect;
+    opacity: 0.88;
+    transition: opacity 0.3s ease;
+  }
+  .map:has(.map-link:hover) img {
+    opacity: 1;
+  }
+  /* l'unico link della mappa copre anche l'immagine */
+  .map-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  /* Pin: punto avorio con anello sottile, esattamente al centro */
+  .map-pin {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: -1.125rem 0 0 -1.125rem;
+    border: 1px solid rgb(239 232 220 / 0.7);
+    border-radius: 999px;
+    background: rgb(14 13 12 / 0.55);
+    pointer-events: none;
+  }
+  .map-pin::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin: -0.3125rem 0 0 -0.3125rem;
+    border-radius: 999px;
+    background: var(--color-ivory);
+    box-shadow: 0 0 0 2px var(--color-ink);
+  }
+  /* si posa una volta, quando la mappa entra in vista (solo con JS e movimento) */
+  @media (prefers-reduced-motion: no-preference) {
+    .map.is-armed:not(.is-seen) .map-pin {
+      opacity: 0;
+      transform: scale(1.6);
+    }
+    .map.is-seen .map-pin {
+      transition:
+        opacity 0.5s ease-out,
+        transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  }
+  .map-credit {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+  .map-credit a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: flex-end;
+    padding: 0 0.25rem 0.375rem 0.75rem;
+    color: var(--color-ivory-muted);
+  }
+  .map-credit a:hover {
+    color: var(--color-ivory);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* Oggi: riga in avorio pieno, le altre attenuate (solo con JS) */
+  [data-hours].is-live .hours-row {
+    color: var(--color-ivory-muted);
+  }
+  [data-hours].is-live .hours-row.is-today {
+    color: var(--color-ivory);
+  }
+  :global(.today-tag) {
+    margin-left: 0.75rem;
+    color: var(--color-ivory);
+  }
+  /* opzioni del messaggio: solo avorio, mai il rosso della prenotazione */
+  .wa-option {
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    color: var(--color-ivory);
+    font-size: 1rem;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+  .wa-option:hover {
+    border-color: var(--color-ivory);
+  }
+  .wa-option[aria-pressed='true'] {
+    background: var(--color-ivory);
+    border-color: var(--color-ivory);
+    color: var(--color-ink);
+  }
+  /* anteprima del messaggio: fumetto in uscita, solo contorno avorio.
+   * Altezza minima di tre righe: cambiando testo il bottone sotto non salta. */
+  .wa-bubble {
+    margin-inline: auto;
+    max-width: 26rem;
+    min-height: calc(3lh + 1.75rem);
+    padding: 0.875rem 1.125rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 1.25rem 1.25rem 0.375rem 1.25rem;
+    color: var(--color-ivory);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: left;
+    text-wrap: pretty;
+  }
+  /* stato aperto/chiuso: pallino avorio, pieno o vuoto, senza animazioni */
+  :global(.status-dot) {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.625rem;
+    border: 1px solid var(--color-ivory);
+    border-radius: 999px;
+    vertical-align: 0.1em;
+  }
+  :global(.status-dot.is-open) {
+    background: var(--color-ivory);
+  }
+</style>
+
+<script>
+  import { formatTime, type Interval } from '../data/site';
+
+  const days = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const isoDay: Record<string, number> = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
+  const toMin = (t: string) => {
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  };
+
+  /** Stato del salone per il giorno ISO `today` (1–7) al minuto `now`, ora di Roma. */
+  const statusFor = (week: Record<string, Interval[]>, today: number, now: number) => {
+    const todays = week[today] ?? [];
+    const open = todays.find((iv) => now >= toMin(iv.open) && now < toMin(iv.close));
+    if (open) return { head: 'Aperto ora', tail: `chiude alle ${formatTime(open.close)}` };
+    const head = todays.length === 0 ? 'Chiuso oggi' : 'Chiuso ora';
+    const later = todays.find((iv) => toMin(iv.open) > now);
+    if (later) return { head, tail: `apre alle ${formatTime(later.open)}` };
+    for (let k = 1; k <= 7; k++) {
+      const d = ((today - 1 + k) % 7) + 1;
+      const first = (week[d] ?? [])[0];
+      if (first) return { head, tail: `apre ${k === 1 ? 'domani' : days[d % 7]} alle ${formatTime(first.open)}` };
+    }
+    return { head, tail: '' };
+  };
+
+  /** Vero se oggi il salone non apre più: giorno di chiusura o ultima fascia già finita. */
+  const doneForToday = (week: Record<string, Interval[]>, today: number, now: number) =>
+    !(week[today] ?? []).some((iv) => now < toMin(iv.close));
+
+  /** Giorno ISO (1–7) e minuto del giorno, ora di Roma; null se Intl non risponde. */
+  const romeClock = () => {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/Rome',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(new Date());
+      const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+      const today = isoDay[get('weekday')];
+      const now = Number(get('hour')) * 60 + Number(get('minute'));
+      return today && !Number.isNaN(now) ? { today, now } : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const dl = document.querySelector<HTMLElement>('[data-hours]');
+  let week: Record<string, Interval[]> | null = null;
+  try {
+    week = JSON.parse(dl?.dataset.hours || 'null');
+  } catch {
+    // dati non leggibili: restano gli orari statici.
+  }
+  const clock = romeClock();
+
+  /* ---------- Oggi negli orari + stato sopra il bottone ---------- */
+  const status = document.querySelector<HTMLElement>('[data-hours-status]');
+  if (dl && status && week && clock) {
+    const { today, now } = clock;
+    const row = [...dl.querySelectorAll<HTMLElement>('[data-days]')].find((r) =>
+      (r.dataset.days || '').split(',').map(Number).includes(today),
+    );
+    if (row) {
+      row.classList.add('is-today');
+      const tag = document.createElement('span');
+      tag.className = 'label today-tag';
+      tag.textContent = 'Oggi';
+      row.querySelector('dt')?.append(tag);
+      dl.classList.add('is-live');
+    }
+
+    const { head, tail } = statusFor(week, today, now);
+    const strong = document.createElement('span');
+    strong.className = 'text-ivory';
+    strong.textContent = head;
+    // pallino avorio: pieno se aperto, solo contorno se chiuso (il testo dice già lo stato)
+    const dot = document.createElement('span');
+    dot.className = head === 'Aperto ora' ? 'status-dot is-open' : 'status-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    status.replaceChildren(dot, strong, tail ? ` · ${tail}` : '');
+    status.hidden = false;
+  }
+
+  /* ---------- Pin della mappa: si posa una volta, quando entra in vista ---------- */
+  const map = document.querySelector<HTMLElement>('[data-map]');
+  if (map && 'IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    map.classList.add('is-armed');
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          requestAnimationFrame(() => map.classList.add('is-seen'));
+          io.disconnect();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(map.querySelector('.map-frame') ?? map);
+  }
+
+  /* ---------- Costruttore del messaggio WhatsApp ---------- */
+  const builder = document.querySelector<HTMLElement>('[data-wa-builder]');
+  const link = document.querySelector<HTMLAnchorElement>('[data-wa-link]');
+
+  if (builder && link) {
+    const base = link.href.split('?')[0];
+    const generic = new URL(link.href).searchParams.get('text') ?? '';
+
+    const picked = (group: string) => {
+      const btn = builder.querySelector<HTMLButtonElement>(`[data-group="${group}"] [aria-pressed="true"]`);
+      return btn ? { text: btn.dataset.text ?? '' } : null;
+    };
+
+    // Frase naturale con le sole parti scelte; "Altro" (testo vuoto) chiede i giorni liberi.
+    const compose = () => {
+      const servizio = picked('servizio');
+      const giorno = picked('giorno');
+      if (!servizio && !giorno) return generic;
+      const altro = giorno !== null && giorno.text === '';
+      const per = [servizio?.text, giorno?.text].filter(Boolean).join(', ');
+      const ask = altro ? 'Che giorni avete liberi?' : giorno ? 'Avete un posto libero?' : 'Quando avete un posto libero?';
+      const want = per ? `Vorrei prenotare per ${per}.` : 'Vorrei prenotare un appuntamento da Shun.';
+      return `Ciao! ${want} ${ask}`;
+    };
+
+    const preview = builder.querySelector<HTMLElement>('[data-wa-preview]');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+    const refresh = () => {
+      const text = compose();
+      link.href = `${base}?text=${encodeURIComponent(text)}`;
+      if (preview && preview.textContent !== text) {
+        preview.textContent = text;
+        // il testo nuovo si posa: con movimento ridotto solo dissolvenza
+        preview.animate(
+          calm.matches
+            ? [{ opacity: 0.5 }, { opacity: 1 }]
+            : [{ opacity: 0.5, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+        );
+      }
+    };
+
+    builder.addEventListener('click', (event) => {
+      const btn = (event.target as Element).closest<HTMLButtonElement>('.wa-option');
+      if (!btn) return;
+      const wasPressed = btn.getAttribute('aria-pressed') === 'true';
+      btn.closest('fieldset')?.querySelectorAll('.wa-option').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      // un secondo clic sull'opzione scelta la deseleziona
+      btn.setAttribute('aria-pressed', String(!wasPressed));
+      refresh();
+    });
+
+    // "Oggi" sparisce quando il salone oggi non apre più (stessi orari dello stato).
+    // Si ricontrolla al ritorno sulla scheda: una pagina lasciata aperta oltre la
+    // chiusura non deve proporre "oggi" né tenerlo nel messaggio.
+    const oggi = builder.querySelector<HTMLButtonElement>('[data-today]');
+    const syncOggi = () => {
+      const c = romeClock();
+      if (!oggi || !week || !c) return;
+      const done = doneForToday(week, c.today, c.now);
+      oggi.hidden = done; // dopo mezzanotte torna disponibile
+      if (done && oggi.getAttribute('aria-pressed') === 'true') {
+        oggi.setAttribute('aria-pressed', 'false');
+        refresh();
+      }
+    };
+    syncOggi();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncOggi();
+    });
+
+    builder.hidden = false;
+    link.classList.replace('mt-12', 'mt-10');
+  }
+</script>

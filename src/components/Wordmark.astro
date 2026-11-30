@@ -1,14 +1,33 @@
 ---
-import Seal from './Seal.astro';
+/** Marchio: firma "Shun" + dicitura "Barber Shop & Hair Dresser" in maiuscoletto. */
+import Logo from './Logo.astro';
 import { site } from '../data/site';
-interface Props { sealSize?: string; class?: string }
-const { sealSize = '2.1rem', class: className = '' } = Astro.props;
+interface Props {
+  class?: string;
+  /** Mostra la dicitura anche sugli schermi stretti */
+  taglineAlways?: boolean;
+}
+const { class: className = '', taglineAlways = false } = Astro.props;
 ---
 
-<span class:list={['inline-flex items-center gap-3', className]}>
-  <Seal size={sealSize} />
-  <span class="flex flex-col leading-none">
-    <span class="font-display text-[1.6rem] tracking-[0.01em]">{site.shortName}</span>
-    <span class="mt-1 hidden text-[0.58rem] font-medium tracking-[0.2em] whitespace-nowrap text-ivory-muted uppercase sm:block">{site.tagline}</span>
-  </span>
+<span class:list={['wordmark inline-flex flex-col items-start text-ivory', className]}>
+  <Logo class="wordmark-logo" stroke={13} decorative />
+  <span class="sr-only">{site.shortName}</span>
+  <span
+    class:list={[
+      'wordmark-tagline mt-1.5 text-[0.6875rem] leading-none font-medium tracking-[0.16em] whitespace-nowrap text-ivory-muted uppercase',
+      taglineAlways ? 'block' : 'hidden sm:block',
+    ]}
+  >{site.tagline}</span>
 </span>
+
+<style>
+  :global(.wordmark-logo) {
+    width: 6.25rem;
+  }
+  @media (min-width: 768px) {
+    :global(.wordmark-logo) {
+      width: 7.75rem;
+    }
+  }
+</style>

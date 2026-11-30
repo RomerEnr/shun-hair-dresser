@@ -1,8 +1,8 @@
 ---
-import { site } from '../data/site';
+import { site, openingHours, hoursRows, hoursArePlaceholder } from '../data/site';
 
-// Gli orari NON vanno nel JSON-LD finché sono di esempio (hoursArePlaceholder).
-// TODO: quando gli orari sono reali, aggiungere openingHoursSpecification qui.
+const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 const data: Record<string, unknown> = {
   '@context': 'https://schema.org',
   '@type': 'HairSalon',
@@ -20,6 +20,18 @@ const data: Record<string, unknown> = {
   sameAs: [site.instagram.url],
 };
 if (site.url) data.url = site.url;
+
+// Una voce per riga e per fascia (due fasce = pausa pranzo). Giorni chiusi omessi.
+if (!hoursArePlaceholder) {
+  data.openingHoursSpecification = hoursRows.flatMap((row) =>
+    openingHours[row.days[0]].map((iv) => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: row.days.map((d) => dayNames[d - 1]),
+      opens: iv.open,
+      closes: iv.close,
+    })),
+  );
+}
 ---
 
 <script type="application/ld+json" set:html={JSON.stringify(data)} />

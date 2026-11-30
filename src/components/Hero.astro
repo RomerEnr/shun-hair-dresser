@@ -47,32 +47,36 @@ const srcset = (set: typeof desktopSet) => set.map((img) => `${img.src} ${img.at
 
   <div class="shell flex flex-1 flex-col justify-end pt-32 pb-8 md:pb-12">
     <h1 id="hero-title" class="hero-title font-display leading-[0.96] font-normal tracking-[-0.02em]">
-      <span class="block whitespace-nowrap">Taglio preciso.</span>
-      <span class="block pl-[0.06em] whitespace-nowrap italic md:pl-[1.4em]">Stile tuo.</span>
+      <!-- sotto i 768px la prima riga va a capo dopo "Colore," (vedi .hero-break) -->
+      <span class="block whitespace-nowrap">Colore,<br class="hero-break" /> taglio, barba.</span>
+      <span class="block pl-[0.06em] whitespace-nowrap italic md:pl-[1.4em]">Per lei e per lui.</span>
     </h1>
 
-    <p class="rise mt-8 max-w-xl text-base text-ivory/80 md:mt-10 md:text-lg" style="animation-delay:.15s">
-      Barbiere e parrucchiere uomo e donna ad Alessandria, in zona Cristo.
+    <p class="settle mt-8 max-w-xl text-base text-ivory/80 md:mt-10 md:text-lg" style="animation-delay:.15s">
+      Parrucchiere donna e barbiere uomo ad Alessandria, in zona Cristo.
     </p>
 
     <a
       href={site.whatsapp.url}
       target="_blank"
       rel="noopener"
-      class="rise group mt-10 flex items-center justify-center gap-4 border border-line-strong px-6 py-6 text-lg transition-colors duration-300 hover:border-lacquer hover:bg-lacquer md:mt-14 md:py-8 md:text-xl"
+      class="settle btn-book group mt-10 w-full px-8 py-5 text-lg sm:w-auto sm:self-start md:mt-14 md:px-10 md:py-6 md:text-xl"
       style="animation-delay:.3s"
     >
       Prenota su WhatsApp
       <span aria-hidden="true" class="transition-transform duration-300 group-hover:translate-x-1">→</span>
       <span class="sr-only">(si apre in una nuova scheda)</span>
     </a>
-    <p class="rise mt-4 text-center text-sm text-ivory-muted" style="animation-delay:.4s">
-      oppure chiama il <a href={site.phone.tel} class="text-ivory underline decoration-line-strong underline-offset-4 hover:decoration-lacquer">{site.phone.display}</a>
+    <p class="settle mt-4 text-center text-sm text-ivory-muted sm:text-left" style="animation-delay:.4s">
+      oppure chiama il <a href={site.phone.tel} class="-my-3 inline-block py-3 text-ivory underline decoration-line-strong underline-offset-4 hover:decoration-ivory">{site.phone.display}</a>
     </p>
   </div>
 </section>
 
 <style>
+  /* Righe misurate su Playfair: "Per lei e per lui." (corsivo) ≈ 6.4em,
+   * "Colore, taglio, barba." ≈ 8.9em. Su mobile 11.6vw lascia margine anche a 360px;
+   * da 768px la prima riga sta intera e a 8.5rem (max) occupa ~1215px. */
   .hero-title {
     font-size: clamp(2.6rem, 11.6vw, 11rem);
     animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -84,9 +88,18 @@ const srcset = (set: typeof desktopSet) => set.map((img) => `${img.src} ${img.at
     .hero-title {
       font-size: clamp(4rem, 8.6vw, 8.5rem);
     }
+    .hero-break {
+      display: none;
+    }
   }
-  .rise {
-    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* sottotitolo, bottone e telefono: visibili da subito, scivolano solo di qualche pixel */
+  .settle {
+    animation: settle 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; /* niente fill finale: lascia libero il :active del bottone */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .settle {
+      animation: none;
+    }
   }
   /* Da tablet in su la foto non riempie più tutto lo schermo:
    * parte sotto il menu, poggia sul fondo e il soggetto (che nello scatto
